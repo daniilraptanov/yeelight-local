@@ -19,7 +19,13 @@ Investigate miIO provisioning (UDP 54321), then Yeelight LAN control (TCP 55443)
 
 ## Status
 
-Research only. Account-free provisioning, command support and offline scheduling have not yet been verified on YLDP007.
+Set `BULB_IP` in the environment or project `.env` before running `python3 src/main.py` or `python3 src/init.py`.
+
+In a hardware test at `192.168.4.1`, the setup script received a miIO Hello reply from the bulb. The token from that reply worked for an encrypted `miIO.info` request. The bulb reported model `yeelink.light.monoa` and firmware `2.0.8_0006`.
+
+Before Wi-Fi provisioning, `get_properties` using the Hello token returned power on and brightness 100%. The bulb acknowledged `miIO.config_router` and subsequently answered Hello with the same device ID on the home network at `192.168.88.248`. This confirms account-free Wi-Fi provisioning on the tested firmware.
+
+On the home network, both `miIO.info` and `get_properties` timed out using `BULB_TOKEN` from the local `.env`. The cause is unknown. Yeelight LAN control and offline scheduling remain unverified.
 
 ## References
 

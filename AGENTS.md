@@ -23,8 +23,9 @@ Make YLDP007 operate locally without vendor accounts or cloud services. Prefer a
 
 ## Research checklist
 
-- [ ] Confirm model and firmware revision; inspect factory-reset Wi-Fi behaviour.
-- [ ] Implement read-only miIO handshake; validate response and token availability.
+- [x] Confirm reported model and firmware revision (`yeelink.light.monoa`, `2.0.8_0006`).
+- [ ] Inspect factory-reset Wi-Fi behaviour.
+- [x] Implement read-only miIO handshake and verify the returned token with an encrypted `miIO.info` exchange.
 - [ ] Verify provisioning and LAN activation commands before sending writes.
 - [ ] Connect to local Wi-Fi and verify LAN discovery and brightness control.
 - [ ] Test timers and flows with internet blocked, then with Wi-Fi unavailable.
