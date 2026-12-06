@@ -1,0 +1,13 @@
+[Unit]
+Description=Run the Yeelight LAN schedule every minute
+Requires=systemd-time-wait-sync.service
+After=systemd-time-wait-sync.service
+
+[Timer]
+OnBootSec=1s
+OnCalendar=*-*-* *:*:00
+AccuracySec=1s
+Persistent=true
+
+[Install]
+WantedBy=timers.target

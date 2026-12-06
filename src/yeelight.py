@@ -34,7 +34,7 @@ def discover_commands(address):
         raise TimeoutError
 
 
-def call_lan(address, method, params):
+def call_lan(address, method, params, *, reply_timeout=None):
     try:
         sock = socket.create_connection((str(address), LAN_PORT), timeout=3)
     except OSError as error:
@@ -44,6 +44,8 @@ def call_lan(address, method, params):
             sock.sendall(encode_request(method, params))
         except OSError as error:
             raise OSError(f"send: {error}") from error
+        if reply_timeout is not None:
+            sock.settimeout(reply_timeout)
         with sock.makefile("rb") as stream:
             for _ in range(16):
                 try:
@@ -64,8 +66,15 @@ def read_properties(address):
     return property_values(call_lan(address, "get_prop", PROPERTIES))
 
 
-def set_brightness(address, level):
+def set_power(address, enabled, *, reply_timeout=None):
+    state = "on" if enabled else "off"
+    if call_lan(address, "set_power", (state, "sudden", 0), reply_timeout=reply_timeout) != ["ok"]:
+        raise ValueError("Unrecognized set_power acknowledgement")
+
+
+def set_brightness(address, level, *, transition_ms=0, reply_timeout=None):
     if type(level) is not int or not 1 <= level <= 100:
         raise ValueError("Brightness must be an integer from 1 to 100")
-    if call_lan(address, "set_bright", (level, "sudden", 0)) != ["ok"]:
+    effect = "smooth" if transition_ms else "sudden"
+    if call_lan(address, "set_bright", (level, effect, transition_ms), reply_timeout=reply_timeout) != ["ok"]:
         raise ValueError("Unrecognized set_bright acknowledgement")

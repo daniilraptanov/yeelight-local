@@ -6,11 +6,12 @@ Target: Yeelight W3 Dimmable (YLDP007), fixed 2700 K.
 
 | Local time | Brightness | Behaviour |
 |---|---:|---|
-| 08:00–08:30 | 1% → 100% | Gradual sunrise |
-| 08:30–20:00 | 100% | Daytime lighting |
-| 20:00–22:00 | 100% → 10% | Gradual evening dimming |
-| 22:00–23:00 | 10% → 5% | Wind-down |
-| 23:00–08:00 | Off | Night |
+| 07:30–08:00 | 5% → 100% | Gradual sunrise |
+| 08:00–10:00 | 100% | Morning peak |
+| 10:00–18:00 | Off | Daytime break |
+| 18:00–20:00 | 100% → 5% | Immediate rise to 100% at 18:00 followed by gradual dimming |
+| 20:00–23:30 | 5% | Evening light |
+| 23:30–07:30 | Off | Night |
 
 Times and brightness levels are proposed defaults and must be configurable. The bulb cannot change colour temperature.
 
@@ -24,7 +25,8 @@ Times and brightness levels are proposed defaults and must be configurable. The 
 
 ## Validation
 
-- Test a compressed cycle before running a full 24-hour experiment.
+- Run `python3 src/main.py --schedule --quick-cycle --preview` to inspect the compressed plan. Every 15 minutes becomes one second. The default plan takes 96 seconds per pass and repeats until stopped.
+- In the quick cycle, the two Off periods use 1% by default. Pass `--off-brightness` to change that level.
 - Investigate `start_cf` for repeating transitions and `cron_add` for delayed power-off.
 - Verify transition duration limits, true off/on behaviour, offline repetition, clock drift and recovery after power loss.
 - Do not assume the stock firmware supports autonomous scheduling or persistent clock state.

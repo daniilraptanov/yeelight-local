@@ -1,0 +1,14 @@
+[Unit]
+Description=Apply the current Yeelight LAN schedule
+Wants=network-online.target
+Requires=systemd-time-wait-sync.service
+After=network-online.target systemd-time-wait-sync.service
+
+[Service]
+Type=oneshot
+DynamicUser=yes
+WorkingDirectory=/opt/yeelight-local
+Environment=PYTHONPATH=/opt/yeelight-local/src
+EnvironmentFile=/etc/yeelight-schedule.env
+ExecStart=/usr/bin/python3 -B /opt/yeelight-local/raspberry_pi/pi_schedule.py
+TimeoutStartSec=45s

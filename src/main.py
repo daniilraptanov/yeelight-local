@@ -4,8 +4,9 @@ import argparse
 import sys
 
 from brightness import CYCLE_INTERVAL, CYCLE_LEVELS, brightness_cycle
-from config import bulb_address
 from diagnostics import diagnose, render
+from lamp_config import bulb_address
+from schedule import add_schedule_options, run_schedule
 from yeelight import set_brightness
 
 
@@ -19,6 +20,8 @@ def create_parser():
         help=f"repeat brightness {levels} percent every {CYCLE_INTERVAL} seconds",
     )
     mode.add_argument("--brightness", type=int, metavar="PERCENT", help="set brightness once via Yeelight LAN")
+    mode.add_argument("--schedule", action="store_true", help="show or install the daily schedule")
+    add_schedule_options(parser.add_argument_group("schedule options"))
     return parser
 
 
@@ -52,6 +55,11 @@ def run_cycle(address):
 def main(argv=None):
     parser = create_parser()
     args = parser.parse_args(argv)
+    if args.schedule:
+        return run_schedule(args.plan, preview=args.preview, off_brightness=args.off_brightness,
+                            quick_cycle=args.quick_cycle)
+    if args.plan is not None or args.preview or args.off_brightness is not None or args.quick_cycle:
+        parser.error("schedule options require --schedule")
     try:
         address = bulb_address()
     except (ValueError, OSError) as error:
