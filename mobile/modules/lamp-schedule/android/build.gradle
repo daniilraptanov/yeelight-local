@@ -1,0 +1,15 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'local.yeelight'
+version = '1.0.0'
+
+android {
+  namespace 'local.yeelight.schedule'
+}
+
+dependencies {
+  implementation 'com.facebook.react:react-android'
+}
