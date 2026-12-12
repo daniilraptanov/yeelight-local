@@ -26,6 +26,14 @@ class LampScheduleModule : Module() {
       schedulePreferences(context).edit().putString("settings", settings).apply()
     }
 
+    Function("readSleepData") {
+      schedulePreferences(context).getString("sleep", null)
+    }
+
+    Function("writeSleepData") { data: String? ->
+      schedulePreferences(context).edit().putString("sleep", data).apply()
+    }
+
     Function("readRunId") { LampScheduleService.runId }
 
     Function("readReport") { LampScheduleService.report }

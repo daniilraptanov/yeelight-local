@@ -2,6 +2,8 @@ import Slider from '@react-native-community/slider';
 import { Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 
 import type { LampStatus } from '../domain/lamp.ts';
+import { lightingModes } from '../domain/lighting.ts';
+import type { LightingMode } from '../domain/lighting.ts';
 import type { Schedule } from '../domain/schedule.ts';
 import type { ScheduleReport } from '../platform/androidSchedule.ts';
 import { colors } from './theme.ts';
@@ -17,6 +19,8 @@ type Props = {
   unrestricted: boolean;
   onEditAddress: () => void;
   onSettings: () => void;
+  lightingMode?: LightingMode;
+  onLightingSettings?: () => void;
   onRefresh: () => void;
   onPower: (on: boolean) => void;
   onBrightness: (value: number) => void;
@@ -82,9 +86,16 @@ export function LampView(props: Props) {
             trackColor={{ false: colors.border, true: colors.accent }}
             thumbColor={running ? colors.accentText : colors.muted} />
         </View>
-        <Text style={styles.muted}>
+        {(!props.lightingMode || props.lightingMode === 'fixed') && <Text style={styles.muted}>
           Світло {schedule.morningStart}–{schedule.morningOff} і {schedule.eveningStart}–{schedule.eveningOff}
-        </Text>
+        </Text>}
+        {props.onLightingSettings && (
+          <Pressable accessibilityRole="button" disabled={busy} onPress={props.onLightingSettings}>
+            <Text style={styles.link}>
+              Режим · {lightingModes.find(([mode]) => mode === props.lightingMode)?.[1] ?? 'Фіксований'}
+            </Text>
+          </Pressable>
+        )}
         {running && <Text style={report?.error ? styles.error : styles.muted}>
           {report?.error ?? (report ? `Остання перевірка о ${new Date(report.checkedAt).toLocaleTimeString('uk-UA', {
             hour: '2-digit', minute: '2-digit',

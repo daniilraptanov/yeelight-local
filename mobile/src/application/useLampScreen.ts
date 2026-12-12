@@ -4,6 +4,8 @@ import { create, useStore } from 'zustand';
 
 import type { LampController, LampStatus } from '../domain/lamp.ts';
 import { validateAddress } from '../domain/lamp.ts';
+import { defaultLighting, validateLighting } from '../domain/lighting.ts';
+import type { LightingSettings } from '../domain/lighting.ts';
 import { validateSchedule } from '../domain/schedule.ts';
 import type { Schedule } from '../domain/schedule.ts';
 import {
@@ -11,11 +13,11 @@ import {
   requestLanAccess, startSchedule, stopSchedule,
 } from '../platform/androidSchedule.ts';
 import type { ScheduleReport } from '../platform/androidSchedule.ts';
-import { closeLamp, withLamp } from './lampController.ts';
+import { closeLamp, recordManualChange, withLamp } from './lampController.ts';
 import { settingsStore } from './lampSettings.ts';
 
 type ScreenState = {
-  editor: 'address' | 'schedule' | null;
+  editor: 'address' | 'schedule' | 'lighting' | null;
   status: LampStatus | null;
   statusTime: number;
   error: string | null;
@@ -75,6 +77,7 @@ const refresh = () => control(async lamp => {
 });
 
 const power = (on: boolean) => control(async lamp => {
+  recordManualChange();
   await lamp.setPower(on);
   setManualStatus(previous => ({
     power: on ? 'on' : 'off',
@@ -83,6 +86,7 @@ const power = (on: boolean) => control(async lamp => {
 });
 
 const brightness = (level: number) => control(async lamp => {
+  recordManualChange();
   await lamp.setBrightness(level);
   setManualStatus(previous => ({ power: previous?.power ?? null, brightness: level }));
 });
@@ -112,6 +116,11 @@ function saveAddress(input: string): void {
 
 function saveSchedule(schedule: Schedule): void {
   settingsStore.setState({ schedule: validateSchedule(schedule) });
+  setState({ error: null, editor: null });
+}
+
+function saveLighting(lighting: LightingSettings): void {
+  settingsStore.setState({ lighting: validateLighting(lighting) });
   setState({ error: null, editor: null });
 }
 
@@ -153,7 +162,8 @@ export function useLampScreen() {
   }, [settings.address]);
 
   return {
-    ...screen, settings, setEditor, refresh, power, brightness, toggleSchedule,
-    saveAddress, saveSchedule, openBatterySettings,
+    ...screen, settings, lighting: settings.lighting ?? defaultLighting,
+    setEditor, refresh, power, brightness, toggleSchedule,
+    saveAddress, saveSchedule, saveLighting, openBatterySettings,
   };
 }

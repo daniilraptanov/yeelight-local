@@ -13,7 +13,7 @@ export type LampCommand = {
 export type LampController = {
   readStatus(): Promise<LampStatus>;
   setPower(on: boolean): Promise<void>;
-  setBrightness(value: number): Promise<void>;
+  setBrightness(value: number, duration?: number): Promise<void>;
 };
 
 export const statusCommand: LampCommand = { method: 'get_prop', params: ['power', 'bright'] };
@@ -22,11 +22,14 @@ export function powerCommand(on: boolean): LampCommand {
   return { method: 'set_power', params: [on ? 'on' : 'off', 'sudden', 0] };
 }
 
-export function brightnessCommand(value: number): LampCommand {
+export function brightnessCommand(value: number, duration = 0): LampCommand {
   if (!isBrightness(value)) {
     throw new Error('Яскравість має бути цілим числом від 1 до 100%');
   }
-  return { method: 'set_bright', params: [value, 'sudden', 0] };
+  if (!Number.isInteger(duration) || (duration !== 0 && duration < 30)) {
+    throw new Error('Плавний перехід має тривати щонайменше 30 мс');
+  }
+  return { method: 'set_bright', params: [value, duration ? 'smooth' : 'sudden', duration] };
 }
 
 export function parseStatus(result: unknown): LampStatus {

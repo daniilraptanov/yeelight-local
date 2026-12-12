@@ -2,10 +2,17 @@ import { persist } from 'zustand/middleware';
 import { createStore } from 'zustand/vanilla';
 
 import { parseLocalAddress } from '../domain/lamp.ts';
+import { validateLighting } from '../domain/lighting.ts';
+import type { LightingSettings } from '../domain/lighting.ts';
 import { defaultSchedule, validateSchedule } from '../domain/schedule.ts';
 import type { Schedule } from '../domain/schedule.ts';
 
-export type Settings = Readonly<{ address: string; schedule: Schedule }>;
+export type Settings = Readonly<{
+  address: string;
+  schedule: Schedule;
+  lighting?: LightingSettings;
+  lastPulseNight?: string;
+}>;
 
 type SettingsStorage = {
   read: () => string | null;
@@ -13,6 +20,14 @@ type SettingsStorage = {
 };
 
 const defaults: Settings = { address: '', schedule: defaultSchedule };
+
+function readLighting(lighting: LightingSettings | undefined): LightingSettings | undefined {
+  try {
+    return lighting && validateLighting(lighting);
+  } catch {
+    return undefined;
+  }
+}
 
 export function createSettingsStore({ read, write }: SettingsStorage) {
   return createStore<Settings>()(persist(() => defaults, {
@@ -25,10 +40,13 @@ export function createSettingsStore({ read, write }: SettingsStorage) {
         }
         try {
           const saved = JSON.parse(value) as Partial<Settings>;
+          const lighting = readLighting(saved.lighting);
           return {
             state: {
               address: parseLocalAddress(saved.address) ?? '',
               schedule: validateSchedule({ ...defaultSchedule, ...saved.schedule }),
+              ...(lighting && { lighting }),
+              ...(typeof saved.lastPulseNight === 'string' && { lastPulseNight: saved.lastPulseNight }),
             },
           };
         } catch {

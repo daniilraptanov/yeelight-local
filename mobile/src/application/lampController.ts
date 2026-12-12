@@ -4,6 +4,8 @@ import {
   brightnessCommand, parseStatus, powerCommand, statusCommand,
 } from '../domain/lamp.ts';
 import type { LampCommand, LampController, LampStatus } from '../domain/lamp.ts';
+import type { LightTransition } from '../domain/lighting.ts';
+import { untilNextMinute } from '../domain/schedule.ts';
 import type { LightTarget } from '../domain/schedule.ts';
 import { createTcpTransport } from '../network/tcpTransport.ts';
 
@@ -27,7 +29,7 @@ function makeController(address: string) {
   const lamp: LampController = {
     readStatus: async () => parseStatus(await transport.request(statusCommand)),
     setPower: on => acknowledge(powerCommand(on)),
-    setBrightness: value => acknowledge(brightnessCommand(value)),
+    setBrightness: (value, duration) => acknowledge(brightnessCommand(value, duration)),
   };
 
   return {
@@ -37,9 +39,14 @@ function makeController(address: string) {
   };
 }
 
-const controllerStore = createStore<{ active: ReturnType<typeof makeController> | null }>()(
-  () => ({ active: null }),
+const controllerStore = createStore<{ active: ReturnType<typeof makeController> | null; manualChanges: number }>()(
+  () => ({ active: null, manualChanges: 0 }),
 );
+
+export const readManualChanges = () => controllerStore.getState().manualChanges;
+export const recordManualChange = () => controllerStore.setState(({ manualChanges }) => ({
+  manualChanges: manualChanges + 1,
+}));
 
 export function withLamp<T>(address: string, action: (lamp: LampController) => Promise<T>): Promise<T> {
   const { active } = controllerStore.getState();
@@ -58,8 +65,13 @@ export function closeLamp(): void {
   active?.close();
 }
 
-export async function applyTarget(lamp: LampController, target: LightTarget): Promise<LampStatus> {
+export async function applyTarget(
+  lamp: LampController, target: LightTarget, fade: LightTransition['fade'], stillActive: () => boolean,
+): Promise<LampStatus | undefined> {
   const current = await lamp.readStatus();
+  if (!stillActive()) {
+    return undefined;
+  }
   if (target.power === 'off') {
     if (current.power !== 'off') {
       await lamp.setPower(false);
@@ -68,9 +80,19 @@ export async function applyTarget(lamp: LampController, target: LightTarget): Pr
   }
   if (current.power !== 'on') {
     await lamp.setPower(true);
+    if (!stillActive()) {
+      return undefined;
+    }
   }
-  if (current.power !== 'on' || current.brightness !== target.brightness) {
+  if (current.power !== 'on' || (!fade && current.brightness !== target.brightness)) {
     await lamp.setBrightness(target.brightness);
+    if (!stillActive()) {
+      return undefined;
+    }
+  }
+  if (fade && (current.power !== 'on' || current.brightness !== fade.brightness)) {
+    const duration = Math.max(30, Math.min(fade.duration, untilNextMinute(Date.now())));
+    await lamp.setBrightness(fade.brightness, duration);
   }
   return target;
 }

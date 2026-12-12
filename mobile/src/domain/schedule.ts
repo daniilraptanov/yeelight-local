@@ -34,7 +34,7 @@ export const scheduleTimes = [
   ['eveningOff', 'Вимкнення на ніч'],
 ] as const;
 
-function minutes(time: string): number {
+export function minutes(time: string): number {
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) {
     throw new Error('Введи час у форматі ГГ:ХХ');
   }

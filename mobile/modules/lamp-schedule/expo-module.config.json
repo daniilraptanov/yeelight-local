@@ -1,6 +1,9 @@
 {
   "platforms": ["android"],
   "android": {
-    "modules": ["local.yeelight.schedule.LampScheduleModule"]
+    "modules": [
+      "local.yeelight.schedule.LampScheduleModule",
+      "local.yeelight.schedule.WellnessRemindersModule"
+    ]
   }
 }
